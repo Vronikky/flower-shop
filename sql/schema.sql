@@ -139,3 +139,16 @@ CREATE TABLE reviews (
 CREATE INDEX idx_inventory_expiry ON inventory(expiry_date);
 CREATE INDEX idx_orders_status ON orders(status);
 CREATE INDEX idx_order_items_order ON order_items(order_id);
+
+-- Таблицы для JOINED-наследования (AbstractProduct → CutFlower / GardenProduct)
+CREATE TABLE cut_flowers (
+    id BIGINT PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+    stem_length_cm INT,
+    variety VARCHAR(100)
+);
+
+CREATE TABLE garden_products (
+    id BIGINT PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+    volume_liters DOUBLE PRECISION,
+    usage_purpose VARCHAR(200)
+);
