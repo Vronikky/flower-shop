@@ -1,0 +1,36 @@
+package org.example.repository;
+
+import org.example.model.AbstractProduct;
+import org.example.model.CutFlower;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DataJpaTest
+class ProductRepositoryTest {
+
+    @Autowired
+    private TestEntityManager entityManager;
+
+    @Autowired
+    private ProductRepository productRepository;
+
+    @Test
+    void findById_whenProductSaved_returnsProduct() {
+        CutFlower flower = new CutFlower(
+                "Роза", new BigDecimal("250.00"), "Цветы",
+                60, LocalDate.now().plusDays(5), "Red");
+        AbstractProduct saved = entityManager.persistAndFlush(flower);
+
+        var found = productRepository.findById(saved.getId());
+
+        assertThat(found).isPresent();
+        assertThat(found.get().getName()).isEqualTo("Роза");
+    }
+}
