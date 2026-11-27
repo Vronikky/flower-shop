@@ -1,5 +1,6 @@
 package org.example.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
@@ -13,11 +14,16 @@ public class GardenProduct extends AbstractProduct {
     private String usagePurpose;
 
     public GardenProduct() {}
+
     public GardenProduct(String name, BigDecimal price, Long categoryId,
                          Double volumeLiters, String usagePurpose) {
         super(name, price, categoryId);
         this.volumeLiters = volumeLiters;
         this.usagePurpose = usagePurpose;
     }
-    // геттеры/сеттеры
+
+    public Double getVolumeLiters() { return volumeLiters; }
+    public void setVolumeLiters(Double volumeLiters) { this.volumeLiters = volumeLiters; }
+    public String getUsagePurpose() { return usagePurpose; }
+    public void setUsagePurpose(String usagePurpose) { this.usagePurpose = usagePurpose; }
 }
