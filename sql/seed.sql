@@ -21,6 +21,15 @@ INSERT INTO products (category_id, name, price, unit, shelf_life_days) VALUES
     (2, 'Грунт универсал 10 л', 350.00, 'шт', NULL),
     (3, 'Лопата штыковая',      690.00, 'шт', NULL);
 
+INSERT INTO cut_flowers (id, stem_length_cm, variety) VALUES
+ (1, 60, 'Red Naomi'),
+ (2, 40, 'Yellow'),
+ (3, 50, 'White');
+
+INSERT INTO garden_products (id, volume_liters, usage_purpose) VALUES
+ (4, 10.0, 'Универсальный грунт'),
+ (5, NULL, 'Садовый инвентарь');
+
 INSERT INTO suppliers (name, inn, contact_person, phone) VALUES
     ('ООО «ЦветОпт»', '7701234567', 'Сергей Иванов', '+74951234567');
 
