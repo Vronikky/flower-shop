@@ -8,7 +8,6 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,13 +23,19 @@ class ProductRepositoryTest {
     @Test
     void findById_whenProductSaved_returnsProduct() {
         CutFlower flower = new CutFlower(
-                "Роза", new BigDecimal("250.00"), "Цветы",
-                60, LocalDate.now().plusDays(5), "Red");
+                "Роза",                       // name
+                new BigDecimal("250.00"),     // price
+                1L,                           // categoryId (Long!) — id категории "Срезанные цветы"
+                60,                           // stemLengthCm
+                5,                            // shelfLifeDays (Integer!) — 5 дней
+                "Red"                         // variety
+        );
         AbstractProduct saved = entityManager.persistAndFlush(flower);
 
         var found = productRepository.findById(saved.getId());
 
         assertThat(found).isPresent();
         assertThat(found.get().getName()).isEqualTo("Роза");
+        assertThat(found.get().getPrice()).isEqualByComparingTo("250.00");
     }
 }
