@@ -15,11 +15,11 @@ public class CutFlower extends AbstractProduct {
 
     public CutFlower() {}
 
-    public CutFlower(String name, BigDecimal price, String category,
-                     Integer stemLengthCm, LocalDate expiryDate, String variety) {
-        super(name, price, category);
+    public CutFlower(String name, BigDecimal price, Long categoryId,
+                     Integer stemLengthCm, Integer shelfLifeDays, String variety) {
+        super(name, price, categoryId);
         this.stemLengthCm = stemLengthCm;
-        this.expiryDate = expiryDate;
+        setShelfLifeDays(shelfLifeDays);
         this.variety = variety;
     }
 
