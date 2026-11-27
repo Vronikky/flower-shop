@@ -1,0 +1,45 @@
+# Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# PyCharm
+.idea/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Eclipse / STS
+.classpath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Логи
+*.log
+
+# Переменные окружения и секреты
+.env
+*.env.local
+
+# Docker-данные
+postgres_data/

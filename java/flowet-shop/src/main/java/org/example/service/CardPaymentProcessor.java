@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 public class CardPaymentProcessor implements PaymentProcessor {
     @Override
     public boolean process(BigDecimal amount) {
-// в учебной реализации — заглушка, всегда успех
+        // заглушка: в учебной реализации всегда успех
         System.out.println("[Payment] Оплата картой на сумму " + amount + " руб. — успех");
         return true;
     }

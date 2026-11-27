@@ -31,24 +31,31 @@ public class OrderServiceImpl implements OrderService {
         if (productIds.size() != quantities.size()) {
             throw new IllegalArgumentException("Размеры списков не совпадают");
         }
+
         Order order = new Order();
         order.setUserId(userId);
         order.setDeliveryType(deliveryType);
         order.setDeliveryAddress(address);
 
         BigDecimal total = BigDecimal.ZERO;
+
         for (int i = 0; i < productIds.size(); i++) {
-            AbstractProduct p = productRepository.findById(productIds.get(i))
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Товар не найден: " + productIds.get(i)));
+            Long productId = productIds.get(i);   // ← эффективно финальна
             int qty = quantities.get(i);
+
+            AbstractProduct p = productRepository.findById(productId)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Товар не найден: " + productId));
+
             if (qty <= 0) {
                 throw new IllegalArgumentException("Некорректное количество");
             }
+
             OrderItem item = new OrderItem(p.getId(), qty, p.getPrice());
             order.addItem(item);
             total = total.add(p.getPrice().multiply(BigDecimal.valueOf(qty)));
         }
+
         order.setTotalAmount(total);
         System.out.println("[Order] Создание заказа для пользователя " + userId
                 + ", сумма: " + total);
@@ -76,12 +83,12 @@ public class OrderServiceImpl implements OrderService {
     public Order completeOrder(Long orderId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Заказ не найден"));
-        if (order.getStatus() != OrderStatus.PAID && order.getStatus() != OrderStatus.ASSEMBLED) {
+        if (order.getStatus() != OrderStatus.PAID
+                && order.getStatus() != OrderStatus.ASSEMBLED) {
             throw new IllegalStateException("Нельзя завершить заказ в статусе " + order.getStatus());
         }
         order.setStatus(OrderStatus.COMPLETED);
-        System.out.println("[Order] Статус заказа " + orderId + ": " + order.getStatus()
-                + " → COMPLETED");
+        System.out.println("[Order] Статус заказа " + orderId + ": COMPLETED");
         return orderRepository.save(order);
     }
 
