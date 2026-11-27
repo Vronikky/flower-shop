@@ -22,11 +22,11 @@ public class ProductController {
     public List<Map<String, Object>> list() {
         return productRepository.findAll().stream()
                 .map(p -> {
-                    Map<String, Object> m = new LinkedHashMap<>();
+                    Map<String, Object> m = new java.util.HashMap<>();
                     m.put("id", p.getId());
                     m.put("name", p.getName());
                     m.put("price", p.getPrice());
-                    m.put("category", p.getCategory() == null ? "" : p.getCategory());
+                    m.put("categoryId", p.getCategoryId());
                     return m;
                 })
                 .toList();
