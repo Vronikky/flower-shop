@@ -27,6 +27,9 @@ public class OrderController {
 
     @PostMapping
     public Order create(@RequestBody CreateOrderRequest req) {
+        if (req.items() == null || req.items().isEmpty()) {
+            throw new IllegalArgumentException("Список товаров пуст");
+        }
         List<Long> ids = req.items().stream().map(OrderItemRequest::productId).toList();
         List<Integer> qty = req.items().stream().map(OrderItemRequest::quantity).toList();
         return orderService.createOrder(

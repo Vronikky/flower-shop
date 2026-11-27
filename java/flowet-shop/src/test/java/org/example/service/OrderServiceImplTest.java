@@ -9,7 +9,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,8 +39,6 @@ class OrderServiceImplTest {
     @Test
     void createOrder_whenQuantityIsZero_throwsException() {
         AbstractProduct p = mock(AbstractProduct.class);
-        when(p.getId()).thenReturn(1L);
-        when(p.getPrice()).thenReturn(new BigDecimal("250.00"));
         when(productRepository.findById(1L)).thenReturn(Optional.of(p));
 
         assertThrows(IllegalArgumentException.class,
