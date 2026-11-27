@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Цветочный магазин — оформление заказа</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px;
+        margin: 40px auto; padding: 20px; background: #f5f5f5; color: #222; }
+        h1 { color: #2d5016; margin-bottom: 4px; }
+        .subtitle { color: #666; margin-bottom: 24px; font-size: 14px; }
+        .card { background: white; padding: 24px; border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-bottom: 20px; }
+        label { display: block; margin: 12px 0 4px; font-weight: 600; font-size: 14px; }
+        input, select { width: 100%; padding: 8px 12px; border: 1px solid #ccc;
+        border-radius: 4px; font-size: 14px; }
+        button { margin-top: 20px; padding: 10px 24px; background: #2d5016;
+        color: white; border: none; border-radius: 4px; font-size: 16px;
+        cursor: pointer; transition: background .15s; }
+        button:hover:not(:disabled) { background: #3d6b1e; }
+        button:disabled { background: #999; cursor: not-allowed; }
+        button.secondary { background: #666; }
+        button.secondary:hover:not(:disabled) { background: #555; }
+        pre { background: #1e1e1e; color: #d4d4d4; padding: 16px; border-radius: 4px;
+        overflow-x: auto; font-size: 13px; line-height: 1.4; }
+        .row { display: flex; gap: 16px; }
+        .row > div { flex: 1; }
+        .error { color: #c00; margin-top: 12px; padding: 12px;
+        background: #ffe6e6; border-radius: 4px; }
+        .success { color: #2d5016; }
+        .status { display: inline-block; padding: 2px 10px; border-radius: 12px;
+        font-size: 13px; font-weight: 600; }
+        .status.CREATED { background: #e3f2fd; color: #1565c0; }
+        .status.PAID { background: #fff3e0; color: #e65100; }
+        .status.COMPLETED { background: #e8f5e9; color: #2d5016; }
+    </style>
+</head>
+<body>
+
+<h1> Оформление заказа</h1>
+<p class="subtitle">Учебный проект — розничная торговля цветами и садовыми товарами</p>
+
+<div class="card">
+    <form id="order-form">
+        <label for="product">Товар</label>
+        <select id="product" required>
+            <option value="">— загрузка… —</option>
+        </select>
+
+        <div class="row">
+            <div>
+                <label for="quantity">Количество</label>
+                <input type="number" id="quantity" min="1" value="1" required>
+            </div>
+            <div>
+                <label for="deliveryType">Тип доставки</label>
+                <select id="deliveryType">
+                    <option value="PICKUP">Самовывоз</option>
+                    <option value="COURIER" selected>Курьер</option>
+                </select>
+            </div>
+        </div>
+
+        <label for="address">Адрес доставки</label>
+        <input type="text" id="address" placeholder="г. Москва, ул. Ленина, 10">
+
+        <button type="submit" id="submit-btn">Оформить заказ</button>
+    </form>
+</div>
+
+<div id="result"></div>
+
+<script>
+    const $ = id => document.getElementById(id);
+
+    // --- 1. Загрузка списка товаров ---
+    fetch('/api/products')
+     .then(r => {
+     if (!r.ok) throw new Error('HTTP ' + r.status);
+     return r.json();
+     })
+     .then(list => {
+     const sel = $('product');
+     sel.innerHTML = '<option value="">— выберите —</option>';
+     list.forEach(p => {
+     const opt = document.createElement('option');
+     opt.value = p.id;
+     opt.textContent = `${p.name} — ${p.price} руб.`;
+     sel.appendChild(opt);
+     });
+     })
+     .catch(err => {
+     $('product').innerHTML = '<option value="">Ошибка загрузки товаров</option>';
+     console.error(err);
+     });
+
+    // --- 2. Создание заказа ---
+    $('order-form').addEventListener('submit', async e => {
+     e.preventDefault();
+     const btn = $('submit-btn');
+     btn.disabled = true;
+     $('result').innerHTML = '';
+
+     const payload = {
+     userId: 1,
+     deliveryType: $('deliveryType').value,
+     deliveryAddress: $('address').value || null,
+     items: [{
+     productId: parseInt($('product').value, 10),
+     quantity: parseInt($('quantity').value, 10)
+     }]
+     };
+
+     try {
+     const resp = await fetch('/api/orders', {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify(payload)
+     });
+     if (!resp.ok) throw new Error('HTTP ' + resp.status + ': ' + await resp.text());
+     const order = await resp.json();
+     renderOrder(order, 'created');
+     } catch (err) {
+     $('result').innerHTML = `<div class="error">Ошибка: ${err.message}</div>`;
+     } finally {
+     btn.disabled = false;
+     }
+    });
+
+    // --- 3. Оплата ---
+    async function payOrder(id) {
+     try {
+     const resp = await fetch(`/api/orders/${id}/pay`, { method: 'POST' });
+     if (!resp.ok) throw new Error('HTTP ' + resp.status);
+     renderOrder(await resp.json(), 'paid');
+     } catch (err) {
+     $('result').innerHTML = `<div class="error">Ошибка оплаты: ${err.message}</div>`;
+     }
+    }
+
+    // --- 4. Завершение ---
+    async function completeOrder(id) {
+     try {
+     const resp = await fetch(`/api/orders/${id}/complete`, { method: 'POST' });
+     if (!resp.ok) throw new Error('HTTP ' + resp.status);
+     renderOrder(await resp.json(), 'completed');
+     } catch (err) {
+     $('result').innerHTML = `<div class="error">Ошибка: ${err.message}</div>`;
+     }
+    }
+
+    // --- 5. Отрисовка результата ---
+    function renderOrder(order, stage) {
+     const titles = {
+     created: `✓ Заказ #${order.id} создан`,
+     paid: `✓ Заказ #${order.id} оплачен`,
+     completed: `✓ Заказ #${order.id} выполнен`
+     };
+     let next = '';
+     if (stage === 'created') {
+     next = `<button onclick="payOrder(${order.id})">Оплатить</button>`;
+     } else if (stage === 'paid') {
+     next = `<button onclick="completeOrder(${order.id})">Завершить заказ</button>`;
+     }
+     $('result').innerHTML = `
+     <div class="card">
+     <h2 class="success">${titles[stage]}</h2>
+     <p>Статус: <span class="status ${order.status}">${order.status}</span>
+     &nbsp;·&nbsp; Сумма: <b>${order.totalAmount} руб.</b></p>
+     <pre>${JSON.stringify(order, null, 2)}</pre>
+     ${next}
+     </div>
+     `;
+    }
+</script>
+
+</body>
+</html>
