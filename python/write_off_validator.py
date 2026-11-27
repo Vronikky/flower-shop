@@ -55,18 +55,65 @@ def print_write_off_report(items: list[dict]) -> None:
  print(f"Итого к списанию: {total_units} ед. на сумму {total_cost} руб.")
  print("=" * 92)
 
+def load_from_db():
+ from db import fetch_all
+ products = [
+ Product(id=r["id"], name=r["name"], price=r["price"],
+ category=r["category"] or "", shelf_life_days=r["shelf_life_days"])
+ for r in fetch_all(
+ "SELECT id, name, price, category, shelf_life_days "
+ "FROM products WHERE is_active = TRUE")
+ ]
+ inventory = [
+ InventoryItem(
+ product_id=r["product_id"], quantity=r["quantity"],
+ warehouse_location=r["warehouse_location"],
+ expiry_date=r["expiry_date"])
+ for r in fetch_all(
+ "SELECT product_id, quantity, warehouse_location, expiry_date "
+ "FROM inventory WHERE expiry_date IS NOT NULL")
+ ]
+ sales_rows = fetch_all("""
+ SELECT oi.product_id,
+ COALESCE(SUM(oi.quantity), 0) / 30.0 AS avg_daily
+ FROM order_items oi
+ JOIN orders o ON o.id = oi.order_id
+ WHERE o.created_at >= NOW() - INTERVAL '30 days'
+ GROUP BY oi.product_id
+ """)
+ sales = {r["product_id"]: float(r["avg_daily"]) for r in sales_rows}
+ return products, inventory, sales
+
 
 if __name__ == "__main__":
  from datetime import timedelta
+ from db import is_available
+ if is_available():
+ products, inventory, sales = load_from_db()
+ else:
+ print("[WARN] БД недоступна, использую демо-данные")
  products = [
  Product(2, "Тюльпан жёлтый", 150, "Срезанные цветы", shelf_life_days=3),
  Product(7, "Хризантема кустовая", 320, "Срезанные цветы", shelf_life_days=5),
- Product(4, "Гортензия белая", 480, "Срезанные цветы", shelf_life_days=7),
  ]
  inventory = [
  InventoryItem(2, 40, "Торговый зал", date.today() + timedelta(days=1)),
  InventoryItem(7, 8, "Торговый зал", date.today()),
- InventoryItem(4, 15, "Теплица", date.today() + timedelta(days=6)),
  ]
- sales = {2: 12.0, 7: 4.0, 4: 6.0}
+ sales = {2: 12.0, 7: 4.0}
  print_write_off_report(find_items_to_write_off(products, inventory, sales))
+
+# if __name__ == "__main__":
+#  from datetime import timedelta
+#  products = [
+#  Product(2, "Тюльпан жёлтый", 150, "Срезанные цветы", shelf_life_days=3),
+#  Product(7, "Хризантема кустовая", 320, "Срезанные цветы", shelf_life_days=5),
+#  Product(4, "Гортензия белая", 480, "Срезанные цветы", shelf_life_days=7),
+#  ]
+#  inventory = [
+#  InventoryItem(2, 40, "Торговый зал", date.today() + timedelta(days=1)),
+#  InventoryItem(7, 8, "Торговый зал", date.today()),
+#  InventoryItem(4, 15, "Теплица", date.today() + timedelta(days=6)),
+#  ]
+#  sales = {2: 12.0, 7: 4.0, 4: 6.0}
+#  print_write_off_report(find_items_to_write_off(products, inventory, sales))

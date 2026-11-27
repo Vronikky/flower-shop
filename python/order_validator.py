@@ -49,8 +49,29 @@ def validate_and_price_order(
  messages.append(f"ИТОГО: {final_total} руб.")
  return True, final_total, items, messages
 
+def load_from_db():
+ from db import fetch_all
+ products = [
+ Product(id=r["id"], name=r["name"], price=r["price"],
+ category=r["category"] or "")
+ for r in fetch_all(
+ "SELECT id, name, price, category FROM products WHERE is_active = TRUE")
+ ]
+ stock = {
+ r["product_id"]: r["quantity"]
+ for r in fetch_all(
+ "SELECT product_id, SUM(quantity) AS quantity "
+ "FROM inventory GROUP BY product_id")
+ }
+ return products, stock
+
 
 if __name__ == "__main__":
+ from db import is_available
+ if is_available():
+ products, stock = load_from_db()
+ else:
+ print("[WARN] БД недоступна, использую демо-данные")
  products = [
  Product(1, "Роза красная 60 см", Decimal("250"), "Срезанные цветы"),
  Product(2, "Тюльпан жёлтый", Decimal("150"), "Срезанные цветы"),
@@ -60,15 +81,35 @@ if __name__ == "__main__":
  stock = {1: 500, 2: 40, 3: 25, 4: 3}
 
  print("=== ПРОВЕРКА ЗАКАЗА #1001 ===")
- ok, total, _, msgs = validate_and_price_order(
- [(1, 5), (3, 1), (4, 10)], stock, products)
- for m in msgs:
- print(m)
- print(f"--- Результат: {'OK' if ok else 'ЗАКАЗ НЕ МОЖЕТ БЫТЬ ОФОРМЛЕН'} ---\n")
-
- print("=== ПРОВЕРКА ЗАКАЗА #1002 ===")
- ok, total, _, msgs = validate_and_price_order(
- [(2, 3), (1, 2)], stock, products, discount_percent=Decimal("10"))
- for m in msgs:
- print(m)
+ ok, _, _, msgs = validate_and_price_order([(1, 5), (3, 1), (4, 10)], stock, products)
+ print("\n".join(msgs))
  print(f"--- Результат: {'OK' if ok else 'ЗАКАЗ НЕ МОЖЕТ БЫТЬ ОФОРМЛЕН'} ---")
+
+ print("\n=== ПРОВЕРКА ЗАКАЗА #1002 ===")
+ ok, _, _, msgs = validate_and_price_order(
+ [(2, 3), (1, 2)], stock, products, discount_percent=Decimal("10"))
+ print("\n".join(msgs))
+ print(f"--- Результат: {'OK' if ok else 'ЗАКАЗ НЕ МОЖЕТ БЫТЬ ОФОРМЛЕН'} ---")
+
+# if __name__ == "__main__":
+#  products = [
+#  Product(1, "Роза красная 60 см", Decimal("250"), "Срезанные цветы"),
+#  Product(2, "Тюльпан жёлтый", Decimal("150"), "Срезанные цветы"),
+#  Product(3, "Грунт универсал 10 л", Decimal("350"), "Грунты"),
+#  Product(4, "Гортензия белая", Decimal("480"), "Срезанные цветы"),
+#  ]
+#  stock = {1: 500, 2: 40, 3: 25, 4: 3}
+#
+#  print("=== ПРОВЕРКА ЗАКАЗА #1001 ===")
+#  ok, total, _, msgs = validate_and_price_order(
+#  [(1, 5), (3, 1), (4, 10)], stock, products)
+#  for m in msgs:
+#  print(m)
+#  print(f"--- Результат: {'OK' if ok else 'ЗАКАЗ НЕ МОЖЕТ БЫТЬ ОФОРМЛЕН'} ---\n")
+#
+#  print("=== ПРОВЕРКА ЗАКАЗА #1002 ===")
+#  ok, total, _, msgs = validate_and_price_order(
+#  [(2, 3), (1, 2)], stock, products, discount_percent=Decimal("10"))
+#  for m in msgs:
+#  print(m)
+#  print(f"--- Результат: {'OK' if ok else 'ЗАКАЗ НЕ МОЖЕТ БЫТЬ ОФОРМЛЕН'} ---")

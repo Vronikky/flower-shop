@@ -68,6 +68,66 @@ def print_purchase_plan(results: list[dict]) -> None:
     print(f"Итого: {count} позиций к закупке, {total_need} ед.")
     print("=" * 92)
 
+def load_from_db() -> tuple[list[Product], list[InventoryItem], dict[int, float]]:
+ """Читает товары и остатки из БД. Средние продажи — из order_items."""
+ from db import fetch_all
+
+ products = [
+ Product(
+ id=r["id"], name=r["name"], price=r["price"],
+ category=r["category"] or "", unit=r["unit"],
+ shelf_life_days=r["shelf_life_days"],
+ )
+ for r in fetch_all("""
+ SELECT id, name, price, category, unit, shelf_life_days
+ FROM products WHERE is_active = TRUE
+ """)
+ ]
+
+ inventory = [
+ InventoryItem(
+ product_id=r["product_id"], quantity=r["quantity"],
+ warehouse_location=r["warehouse_location"],
+ expiry_date=r["expiry_date"],
+ )
+ for r in fetch_all("""
+ SELECT product_id, quantity, warehouse_location, expiry_date
+ FROM inventory
+ """)
+ ]
+
+ # Средние продажи за 30 дней из order_items (если заказов нет — 0)
+ sales_rows = fetch_all("""
+ SELECT oi.product_id,
+ COALESCE(SUM(oi.quantity), 0) / 30.0 AS avg_daily
+ FROM order_items oi
+ JOIN orders o ON o.id = oi.order_id
+ WHERE o.created_at >= NOW() - INTERVAL '30 days'
+ GROUP BY oi.product_id
+ """)
+ sales = {r["product_id"]: float(r["avg_daily"]) for r in sales_rows}
+
+ return products, inventory, sales
+
+
+if __name__ == "__main__":
+ from db import is_available
+ if is_available():
+ products, inventory, sales = load_from_db()
+ else:
+ print("[WARN] БД недоступна, использую демо-данные")
+ products = [
+ Product(1, "Роза красная 60 см", 250, "Срезанные цветы", shelf_life_days=5),
+ Product(2, "Тюльпан жёлтый", 150, "Срезанные цветы", shelf_life_days=3),
+ Product(3, "Грунт универсал 10 л", 350, "Грунты"),
+ ]
+ inventory = [
+ InventoryItem(1, 120, "Торговый зал"),
+ InventoryItem(2, 40, "Торговый зал", date.today()),
+ InventoryItem(3, 25, "Склад"),
+ ]
+ sales = {1: 18.5, 2: 12.0, 3: 2.1}
+ print_purchase_plan(calculate_purchase_needs(products, inventory, sales))
 
 if __name__ == "__main__":
     products = [
