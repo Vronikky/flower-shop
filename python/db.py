@@ -23,7 +23,6 @@ def fetch_all(sql: str, params: tuple = ()):
             cur.execute(sql, params)
             return cur.fetchall()
 
-
 def execute(sql: str, params: tuple = ()):
     """INSERT/UPDATE/DELETE с коммитом."""
     with get_connection() as conn:
