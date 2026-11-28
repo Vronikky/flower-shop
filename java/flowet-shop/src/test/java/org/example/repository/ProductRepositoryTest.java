@@ -14,14 +14,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 class ProductRepositoryTest {
 
-    @Autowired private TestEntityManager entityManager;
-    @Autowired private ProductRepository productRepository;
+    @Autowired
+    private TestEntityManager entityManager;
+
+    @Autowired
+    private ProductRepository productRepository;
 
     @Test
     void findById_whenProductSaved_returnsProduct() {
         CutFlower flower = new CutFlower(
-                "Роза", new BigDecimal("250.00"),
-                1L, 60, 5, "Red"
+                "Роза",                       // name
+                new BigDecimal("250.00"),     // price
+                1L,                           // categoryId (Long!) — id категории "Срезанные цветы"
+                60,                           // stemLengthCm
+                5,                            // shelfLifeDays (Integer!) — 5 дней
+                "Red"                         // variety
         );
         AbstractProduct saved = entityManager.persistAndFlush(flower);
 
