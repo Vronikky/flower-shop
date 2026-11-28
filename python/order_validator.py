@@ -56,7 +56,10 @@ def load_from_db():
         Product(id=r["id"], name=r["name"], price=r["price"],
                 category=r["category"] or "")
         for r in fetch_all(
-            "SELECT id, name, price, category FROM products WHERE is_active = TRUE")
+            "SELECT p.id, p.name, p.price, c.name AS category "
+            "FROM products p "
+            "LEFT JOIN categories c ON p.category_id = c.id "
+            "WHERE is_active = TRUE")
     ]
     stock = {
         r["product_id"]: r["quantity"]

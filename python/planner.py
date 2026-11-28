@@ -89,8 +89,10 @@ def load_from_db():
             shelf_life_days=r["shelf_life_days"],
         )
         for r in fetch_all("""
-            SELECT id, name, price, category, unit, shelf_life_days
-            FROM products WHERE is_active = TRUE
+            SELECT p.id, p.name, p.price, c.name AS category, p.unit, p.shelf_life_days
+            FROM products p
+            LEFT JOIN categories c ON p.category_id = c.id 
+            WHERE p.is_active = TRUE
         """)
     ]
 
